@@ -44,7 +44,8 @@ th,td{border:1px solid var(--line);padding:9px 12px;text-align:left;vertical-ali
 th{background:var(--soft)}
 .scroll{overflow-x:auto}
 .num{font-variant-numeric:tabular-nums;white-space:nowrap}
-.clock{font-weight:700;font-size:20px;color:var(--ink)}.clock.low{color:var(--bad)}
+.top{position:sticky;top:0;z-index:2;background:var(--bg);padding:12px 0}
+.clock{font-weight:700;font-size:22px;color:var(--ink)}.clock.low{color:var(--bad)}
 .oktext{color:var(--ok)}.badtext{color:var(--bad)}
 /* printed paper */
 .paper{background:#fff;font-size:10.5pt;line-height:1.4}
@@ -261,6 +262,7 @@ const formulaTable=()=>`<div class="scroll"><table><tr><th>KPI</th><th>Meaning</
 function home(){
   const run=load("preassess.run"), hist=load("preassess.history")||[], bank=buildBank(Math.random);
   const live=run&&!run.finished&&run.qs;
+  if(live&&run.left==null&&run.name=="Full assessment")run.left=LIMIT; // attempt saved before the timer existed
   app.innerHTML=`<h1>Co-Leader Pre-Assessment</h1>
   <p class="mute">${bank.length} multiple choice questions on KPIs, coaching, feedback and floor situations. The equations get new numbers every time. The targets are examples, so check your own team's targets. The full assessment has a 40 minute timer; the other modes are untimed.</p>
   ${live?`<div class="q"><p><b>You have an unfinished attempt:</b> ${esc(run.name)}, ${run.ans.filter(x=>x!=null).length} of ${run.qs.length} answered${run.left!=null?`, ${clock(run.left)} left`:""}.</p><button class="primary" id="resume">Continue it</button></div>`:""}
@@ -290,8 +292,8 @@ function study(){
 function start(name,qs,inst,left){last=Date.now();S={name,qs,inst,left,ans:qs.map(()=>null),i:0,t:last};persist();show()}
 function show(warn){
   const {qs,ans,i,inst}=S,q=qs[i],done=ans.filter(x=>x!=null).length,lock=inst&&ans[i]!=null,last=i==qs.length-1;
-  app.innerHTML=`<div class="row between"><span><b>${esc(S.name)}</b></span><span class="row"><span class="mute num">${done} of ${qs.length} answered</span>${S.left!=null?`<span id="clock" role="timer" aria-label="Time left" class="num clock ${S.left<=300000?"low":""}">${clock(S.left)}</span>`:""}</span></div>
-  <div class="bar" style="margin-top:10px"><i style="width:${done/qs.length*100}%"></i></div>
+  app.innerHTML=`<div class="top"><div class="row between"><span><b>${esc(S.name)}</b></span><span class="row"><span class="mute num">${done} of ${qs.length} answered</span>${S.left!=null?`<span id="clock" role="timer" aria-label="Time left" class="num clock ${S.left<=300000?"low":""}">${clock(S.left)}</span>`:""}</span></div>
+  <div class="bar" style="margin-top:10px"><i style="width:${done/qs.length*100}%"></i></div></div>
   <div class="q"><div class="mute">Question ${i+1} · ${SECTIONS[q.s]}</div><div class="stem">${esc(q.q)}</div>
   ${q.o.map((o,k)=>`<button class="opt ${lock?(k==q.a?"right":k==ans[i]?"wrong":""):k==ans[i]?"sel":""}" data-k="${k}" ${lock?"disabled":""}><b>${L[k]}</b><span>${esc(o)}</span></button>`).join("")}
   ${lock?`<div class="why" role="status"><b>${ans[i]==q.a?"Correct.":"Not correct. The answer is "+L[q.a]+"."}</b> ${esc(q.why)}</div>`:""}</div>
