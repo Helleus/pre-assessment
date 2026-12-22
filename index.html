@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Co-Leader Pre-Assessment</title>
+<style>
+:root{color-scheme:light;--bg:#eef2f4;--card:#fff;--ink:#14262e;--mute:#546871;--line:#cfd9dd;--acc:#0b5f73;--soft:#deedf1;--ok:#17693b;--okbg:#e2f3e8;--bad:#a62b1f;--badbg:#fbe8e5}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 "Segoe UI",system-ui,sans-serif}
+main{max-width:860px;margin:0 auto;padding:32px 20px 64px}
+h1{font-size:34px;line-height:1.15;margin:0 0 8px;text-wrap:balance}
+h2{font-size:21px;margin:36px 0 12px}
+p{margin:0 0 12px}
+.mute{color:var(--mute)}
+button{font:inherit;color:inherit;cursor:pointer;border:1px solid var(--line);background:var(--card);border-radius:8px;padding:10px 18px}
+button:hover{border-color:var(--acc)}
+button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button:disabled{opacity:.45;cursor:default}
+.primary{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.between{justify-content:space-between}
+.list button{display:flex;justify-content:space-between;gap:16px;width:100%;text-align:left;margin-bottom:8px}
+label.chk{display:flex;gap:10px;align-items:center;margin:20px 0;cursor:pointer}
+label.chk input{width:20px;height:20px;accent-color:var(--acc)}
+.q{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:26px;margin:16px 0}
+.q .stem{font-size:20px;font-weight:600;margin:4px 0 20px}
+.opt{display:flex;gap:14px;width:100%;text-align:left;margin-bottom:10px;padding:13px 16px}
+.opt b{color:var(--acc)}
+.opt.sel{background:var(--soft);border-color:var(--acc)}
+.opt.right{background:var(--okbg);border-color:var(--ok)}
+.opt.wrong{background:var(--badbg);border-color:var(--bad)}
+.opt:disabled{opacity:1}
+.why{padding:14px 16px;border-radius:8px;background:var(--soft);margin-top:14px}
+.bar{height:8px;background:var(--line);border-radius:4px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--acc)}
+.nav{display:grid;grid-template-columns:repeat(auto-fill,minmax(42px,1fr));gap:6px;margin-top:22px}
+.nav button{padding:6px 0;font-size:14px;font-variant-numeric:tabular-nums}
+.nav .done{background:var(--soft)}
+.nav .cur{outline:2px solid var(--acc)}
+.pct{font-size:88px;line-height:1;font-weight:700;font-variant-numeric:tabular-nums;color:var(--acc)}
+table{border-collapse:collapse;width:100%;background:var(--card);font-size:15.5px}
+th,td{border:1px solid var(--line);padding:9px 12px;text-align:left;vertical-align:top}
+th{background:var(--soft)}
+.scroll{overflow-x:auto}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+.oktext{color:var(--ok)}.badtext{color:var(--bad)}
+/* printed paper */
+.paper{background:#fff;font-size:10.5pt;line-height:1.4}
+.paper main{max-width:none;padding:0}
+.paper h1{font-size:23pt}.paper h2{font-size:14pt;margin:20pt 0 8pt;break-after:avoid}
+.paper table{font-size:9.5pt}.paper th,.paper td{padding:5pt 7pt}.paper tr{break-inside:avoid}
+.pq{break-inside:avoid;margin:0 0 11pt}
+.pq .s{font-weight:600}
+.pq ol{list-style:upper-alpha;margin:3pt 0 0;padding-left:24pt}
+.pq li.right{color:var(--ok);font-weight:700;background:var(--okbg);print-color-adjust:exact;-webkit-print-color-adjust:exact}
+.pq .w{color:var(--mute);font-size:9.5pt;margin-top:2pt;padding-left:24pt}
+.pb{break-before:page}
+.keep{break-inside:avoid}
+@page{size:A4;margin:16mm 15mm}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<script>
+/* ---------- DATA ---------- */
+const SECTIONS={kpi:"KPI definitions and targets",calc:"KPI equations",coach:"Coaching and root cause analysis",build:"BUILD constructive feedback",tl:"Situations with Team Leaders",agent:"Situations with agents",lead:"Leadership and boundaries"};
+
+const FORMULAS=[
+["AICR","Agent Interaction Call Repeated","(Calls handled − Calls repeated within 7 days) ÷ Calls handled × 100","70%","or higher"],
+["TR","Transfer Rate","Calls transferred ÷ Calls handled × 100","10%","or lower"],
+["AHT","Average Handling Time","(Talk time + Hold time + After Call Work) ÷ Calls handled","630 sec","or lower"],
+["tNPS","Transaction Net Promoter Score","(Promoters − Detractors) ÷ Total surveys × 100","40","or higher"],
+["CPC","Credit Per Call","Sum of credit added ÷ Calls handled","$0.80","or lower"],
+["LAT","Line Adherence Tool","(Met + Over intervals) ÷ Total intervals × 100","90%","or higher"],
+["CPR","Customer Perceived Resolution","Yes responses ÷ Total CPR responses × 100","70%","or higher"],
+["SR","Selling Rate","Activated sales ÷ Calls handled × 100","Not given",""],
+["SP","Sales Participation","Agents with activated sales ÷ Active agents headcount × 100","Not given",""],
+["Trans/Cons/Conf","Transfer, Consult, Conference","(Transferred + Consulted + Conferenced calls) ÷ Total calls × 100","Not given",""]];
+
+// [section, question, correct, [wrong x3], explanation]
+const FIXED=[
+["kpi","What does AICR stand for?","Agent Interaction Call Repeated",["Average Interaction Call Resolution","Agent Internal Call Rating","Average Inbound Call Rate"],"AICR = Agent Interaction Call Repeated. It is the share of handled calls that did NOT repeat."],
+["kpi","Within how many days does a repeated call count against AICR?","7 days",["3 days","14 days","30 days"],"AICR subtracts calls repeated within 7 days."],
+["kpi","An agent's AICR goes up. What does that mean?","Fewer of their calls were repeated",["More of their calls were repeated","They transferred more calls","They handled each call faster"],"AICR = non-repeated ÷ total. Fewer repeats means a higher AICR."],
+["kpi","What is the target for AICR?","70%",["90%","10%","40%"],"The AICR target is 70%."],
+["kpi","What is the target for Transfer Rate (TR)?","10%",["70%","40%","15%"],"The TR target is 10%. A lower transfer rate is better."],
+["kpi","What is the target for Average Handling Time (AHT)?","630 seconds",["930 seconds","360 seconds","730 seconds"],"The AHT target is 630 seconds."],
+["kpi","The AHT target of 630 seconds equals how many minutes?","10 minutes 30 seconds",["6 minutes 30 seconds","10 minutes 50 seconds","11 minutes 30 seconds"],"630 ÷ 60 = 10 with 30 left over, so 10 min 30 sec."],
+["kpi","Which three components are added together in AHT?","Talk time, hold time and after call work",["Talk time, hold time and break time","Talk time, ring time and transfer time","Hold time, after call work and idle time"],"AHT = (talk + hold + after call work) ÷ calls handled."],
+["kpi","What is the target for tNPS?","40",["70","90","10"],"The tNPS target is 40."],
+["kpi","How are passive surveys treated in the tNPS equation?","Counted only in total surveys",["Counted as promoters","Counted as detractors","Removed from total surveys"],"Only promoters and detractors are on top, but the bottom is the total number of surveys, passives included."],
+["kpi","What is the target for Credit Per Call (CPC)?","$0.80",["$8.00","$0.95","$0.10"],"The CPC target is $0.80 per handled call."],
+["kpi","What is the target for the Line Adherence Tool (LAT)?","90%",["70%","95%","80%"],"The LAT target is 90%."],
+["kpi","Which intervals count positively in LAT?","Met and Over",["Met only","Over only","Met and Under"],"LAT = (Met + Over) ÷ total intervals."],
+["kpi","CPR is based on which data?","Customers' Yes answers to the CPR question",["Calls that did not repeat within 7 days","Promoters minus detractors","Calls closed without a transfer"],"CPR = Yes responses ÷ total CPR responses. Target 70%."],
+["kpi","Which two KPIs share the same 70% target?","AICR and CPR",["LAT and CPR","AICR and LAT","TR and tNPS"],"AICR and CPR are both 70%. LAT is 90%."],
+["kpi","What is the difference between SR and SP?","SR counts sales per call; SP counts agents who sold",["SR counts agents who sold; SP counts sales per call","SR counts offers made; SP counts offers accepted","SR counts sales per agent; SP counts sales per team"],"SR = activated sales ÷ calls handled. SP = agents with activated sales ÷ active headcount."],
+["kpi","Which sales count toward SR?","Activated sales",["Offered sales","Pending sales","Quoted sales"],"SR uses the total count of activated sales."],
+["kpi","How does Trans/Cons/Conf differ from TR?","It also includes consulted and conferenced calls",["It counts only calls transferred twice","It is divided by total surveys, not calls","It leaves out every call that was transferred"],"Trans/Cons/Conf adds transferred, consulted and conferenced calls, then divides by total calls."],
+["kpi","For which group of KPIs is a LOWER result better?","TR, AHT and CPC",["AICR, LAT and CPR","tNPS, CPR and SR","SP, LAT and AHT"],"Fewer transfers, shorter handling time and less credit per call are better. The others should be high."],
+
+["coach","What is the goal of root cause analysis in coaching?","Reach the factor behind the issue",["Record the issue for HR","Compare the agent to their peers","Decide the agent's penalty"],"You analyze to reach the real factor causing the issue."],
+["coach","What is the maximum number of behaviors to focus on in one coaching session?","2",["1","3","5"],"Choose 2 behaviors, not more."],
+["coach","Which technique helps you find the root cause?","The 5 WHYs",["SWOT analysis","The 80/20 rule","The 4 Ps"],"Follow the 5 WHYs."],
+["coach","Which is the best first WHY after a detractor survey?","Why do you think the customer scored a detractor?",["Why did you handle that customer's call so badly?","Why are your scores lower than the team's?","Why didn't you ask the customer for a 10?"],"Start by letting the agent think about the reason behind the customer's score."],
+["coach","The agent answers your first WHY with \"the customer was angry\". What next?","Ask another WHY to go deeper",["Accept it and close the session","Give the agent the answer yourself","Move on to a different behavior"],"The first answer is often a symptom. Keep asking WHY until you reach the root cause."],
+["coach","In \"Test / Tweak / Timeline\", how do you test the new behavior?","The agent does a roleplay",["The coach does a roleplay alone","The agent takes a written quiz","The coach listens to old calls"],"To test, a roleplay is done by the agent."],
+["coach","What is the right question to check for roadblocks?","Is there anything stopping you from following what we discussed?",["Do you understand what happens if this is repeated?","Who else on the team has the same problem as you?","Can you explain to me why you have not been doing this before now?"],"A roadblock check looks for anything that stops the agent from applying the plan."],
+["coach","The agent says there IS a roadblock. What do you do?","Remove the roadblock",["Take the commitment anyway","End the session and escalate","Choose a new behavior to coach"],"If yes, remove the roadblocks first."],
+["coach","The agent says there are NO roadblocks. What do you do?","Take a commitment from the agent",["Repeat the 5 WHYs from the start","Close the session with no follow-up","Send the agent back for training"],"If no, take a commitment from the agent."],
+["coach","How many takeaways should the agent give at the end of the session?","2",["1","3","5"],"Ask for 2 takeaways from today's coaching."],
+["coach","Which question sets the timeline for the new behavior?","Starting when can we implement this behavior?",["How long have you had this problem?","When were you last coached on this behavior?","How long do your calls usually take?"],"The timeline question asks when the behavior will start."],
+["coach","What must the coach's follow-up commitment include?","A date and a time",["A target score only","A copy to the manager","A warning if it fails"],"Give your commitment for follow up with date and time."],
+["coach","Which closing is the strongest?","\"I'll follow up with you Thursday at 3 PM.\"",["\"I'll follow up with you very soon.\"","\"Come to me any time if you have an issue.\"","\"Let's see how your numbers look.\""],"Only the first one has a specific date and time."],
+["coach","An agent is missing 5 behaviors on one call. What is the best plan?","Pick up to 2 with the most impact",["Coach all 5 in one longer session","Email all 5 and skip the session","Wait until only 1 is still missing"],"Focus on 2 behaviors, not more, so that the agent can actually apply them."],
+["coach","Which order is right for a coaching session?","Root cause, roleplay, roadblocks, commitment, follow-up",["Commitment, root cause, roleplay, follow-up, roadblocks","Roleplay, commitment, root cause, roadblocks, follow-up","Roadblocks, follow-up, roleplay, root cause, commitment"],"Find the cause, test it by roleplay, clear roadblocks, take the commitment, then set the follow-up."],
+
+["build","What is BUILD used for?","Giving constructive feedback",["Calculating agent performance","Planning shift schedules","Escalating customer complaints"],"BUILD is the constructive feedback model."],
+["build","What does the B in BUILD stand for?","Behavior",["Benefit","Business","Balance"],"B: describe the behavior by observation, not judgment."],
+["build","What does the U in BUILD ask you to do?","Understand their context",["Update their scorecard","Underline their mistakes","Use a strict script"],"U: step into their shoes and look for the unsaid."],
+["build","What does the I in BUILD stand for?","Impact",["Improvement","Instruction","Investigation"],"I: describe the impact on them, the company, the customers and others."],
+["build","What does the L in BUILD stand for?","Listen",["Lead","Learn","Log"],"L: listen to what they have to say."],
+["build","Which question belongs to the D in BUILD?","What might you do differently?",["Why did you do this to the customer?","Did you read the policy last week?","Do you want me to tell your TL?"],"D asks: What might you do differently? The agent owns the solution."],
+["build","Which sentence follows the B step correctly?","\"You interrupted the customer three times.\"",["\"You were rude to the customer.\"","\"You don't care about customers.\"","\"You are always impatient with your customers.\""],"It is a fact you observed. The others are judgments."],
+["build","\"Long holds make customers call back, which lowers your AICR.\" Which step is this?","Impact",["Behavior","Understand","Differently"],"It explains the effect on the customer and on the agent."],
+["build","A strong agent suddenly performs badly and says \"I'm fine\". What does the U step tell you to do?","Look for what is left unsaid",["Take the answer as final","Go straight to the impact","Compare them with others"],"Understand means stepping into their shoes and looking for the unsaid."],
+["build","During feedback the agent starts explaining their side. What do you do?","Let them finish and listen",["Stop them and state the impact","Tell them excuses don't help","Finish the session early"],"L means listening to what they have to say."],
+
+["tl","A TL disagrees with your recommendation. What is the best response?","Explain it with data and impact, and hear their view",["Drop the recommendation to avoid a conflict","Tell them the SME has the final decision","Escalate to their manager before discussing it"],"Use performance data and business impact, listen, and work toward a common solution."],
+["tl","A TL refuses to follow your guidance. What is your first step?","Speak privately and understand their concerns",["Escalate the refusal to management","Address it in the next team meeting","Give the guidance to their agents directly"],"Start privately and clarify the importance. Escalate only if it keeps affecting operations."],
+["tl","When should you escalate a TL who does not follow guidance?","Only if the issue keeps affecting operations",["As soon as they disagree with you","Whenever another TL complains too","Never, because it hurts the relationship"],"Escalation comes after a private conversation, if operations are still affected."],
+["tl","A TL gives agents incorrect information. What do you do?","Verify it, talk to the TL privately, then see the team corrected",["Correct the TL right away in front of their agents","Message the agents yourself to ignore what their TL told them","Leave it, because the TL is responsible for the team"],"Verify first, discuss privately, then ensure the team gets the correct guidance."],
+["tl","A TL who is your friend asks you to prioritize their team. How do you decide?","By business impact, urgency and available resources",["By who sent the request to you first","By which TL supports you the most","By which team has the most agents on the floor"],"Stay objective. Personal relationships do not set priorities."],
+["tl","A TL takes credit for your contribution. What is the best response?","Stay professional and communicate your part when needed",["Correct them immediately in front of their management","Stop supporting that TL's team from now on","Tell the other TLs what actually happened"],"Focus on team success and make contributions known appropriately when necessary."],
+["tl","A TL escalates every issue without trying to solve it. What do you do?","Encourage ownership and guide them through the process",["Solve every issue yourself so work keeps moving","Reject their escalations until they stop","Report them to their manager for laziness"],"Help them understand the resolution process and become more independent."],
+["tl","A TL shares confidential information about another TL. What do you do?","Keep it confidential and return to work matters",["Tell the other TL so that they can respond","Ask for details to understand the issue","Share it only with people you trust"],"Maintain confidentiality, avoid gossip and redirect to professional matters."],
+
+["agent","An agent comes to you instead of their TL with a knowledge question. What do you do?","Help, and keep the TL informed when appropriate",["Refuse and send them back to their TL","Help, and tell them to always skip the TL","Ignore it until the TL asks you directly"],"Assist with knowledge while respecting the reporting structure."],
+["agent","An agent challenges your knowledge in front of others. What do you do?","Stay calm and answer with accurate information",["Ask them to prove they know more than you","End the discussion and report them to the TL","Agree with them to avoid embarrassment"],"Address it professionally and don't make it personal."],
+["agent","An agent keeps asking you the same question. What is the best approach?","Find the gap, explain differently and share resources",["Repeat the same explanation again but more slowly","Tell them they already asked this before","Do the task yourself so the call can end"],"Identify the knowledge gap and encourage independent problem-solving."],
+["agent","An agent complains to you about their TL. What do you do?","Listen without taking sides and direct them to the right channel",["Agree with them so that they feel supported by you","Defend the TL and ask the agent to stop complaining","Go to the TL and repeat exactly what the agent said about them"],"Stay neutral and respect confidentiality."],
+["agent","An agent asks you to bend a policy to help them. What do you do?","Explain the policy and offer a compliant alternative",["Allow it one time if the agent's reason is good","Refuse and end the conversation there","Tell them to ask a different SME instead"],"Offer another solution without compromising compliance."],
+["agent","An agent spreads wrong information based on something you explained. What do you do first?","Correct the misunderstanding immediately",["Wait to see if it causes errors","Tell everyone the agent was wrong","Ask their TL to give them a warning"],"Correct it immediately, clarify the process and make sure it is communicated accurately."],
+["agent","An agent becomes disrespectful while you guide them. What do you do?","Stay composed and address it respectfully, with the TL if needed",["Raise your voice so that the agent takes you seriously","Walk away and refuse to give that agent support from now on","Ask HR to handle it before you speak with the agent"],"Remain composed. Involve the TL if the situation needs further intervention."],
+
+["lead","How do you keep good relationships with TLs without compromising your SME role?","Be approachable, fair and apply standards equally",["Be flexible with standards for the TLs you like","Keep your distance from all of the TLs","Agree with TLs in public and object later"],"Be approachable, consistent, transparent and fair, with professional boundaries."],
+["lead","Should an SME have authority over TLs?","No, the relationship is based on collaboration",["Yes, because an SME has more knowledge","Yes, but only during peak hours","No, an SME should only take orders from TLs"],"The SME gives expertise and guidance. TLs stay responsible for their teams."],
+["lead","A TL's instruction contradicts the official process. What do you do first?","Point it out respectfully with the documentation",["Follow the TL because they own the team","Escalate to compliance before speaking to them","Tell the agents to follow you, not the TL"],"Highlight the discrepancy and show the right documentation."],
+["lead","When do you escalate an instruction that contradicts the process?","When it creates compliance or customer risk",["When the TL is newer than you are","When the agents on the floor ask you to","When you want it on the record"],"Escalate if the contradiction creates compliance or customer risks."],
+["lead","Which quality best shows a successful SME on the floor?","Influencing without relying on authority",["Solving every agent's problem personally","Having authority over the TLs","Never escalating any issue"],"Success comes from knowledge, credibility, approachability, problem-solving, communication and influence."],
+["lead","Complete the principle: \"Influence, don't ____.\"","impose",["support","listen","explain"],"Influence, don't impose."],
+["lead","Complete the principle: \"Support, don't ____.\"","replace",["influence","approach","coach"],"Support, don't replace. The TL still leads the team."],
+["lead","You take over a TL's team huddle because you know the topic better. Which principle did you break?","Support, don't replace",["Be approachable","Stay neutral","Influence, don't impose"],"Taking over the TL's role is replacing, not supporting."]
+];
+
+/* ---------- EQUATION QUESTIONS (new numbers every attempt) ---------- */
+const n1=x=>String(+x.toFixed(1)), pc=x=>n1(x)+"%", usd=x=>"$"+x.toFixed(2), int=x=>Math.round(x).toLocaleString("en-US"), sec=x=>int(x)+" sec";
+function mk(q,correct,wrong,fmt,step,why){
+  const c=fmt(correct),seen=new Set([c]),w=[];
+  const add=v=>{const t=fmt(v);if(w.length<3&&v>0&&isFinite(v)&&!seen.has(t)){seen.add(t);w.push(t)}};
+  wrong.forEach(add);
+  for(let k=1;w.length<3;k++){add(correct+k*step);add(correct-k*step)}
+  return ["calc",q,c,w,why];
+}
+function verdict(q,val,wrongVal,met,fmt,why){
+  const m=" (target met)",x=" (target missed)";
+  return ["calc",q,fmt(val)+(met?m:x),[fmt(val)+(met?x:m),fmt(wrongVal)+m,fmt(wrongVal)+x],why];
+}
+function calcQuestions(r){
+  const R=(a,b,s=1)=>a+s*Math.floor(r()*(Math.floor((b-a)/s)+1)), P=a=>a[Math.floor(r()*a.length)];
+  const Q=[];let T,a,b,c,d,p,v;
+  // AICR
+  T=R(200,900,100);p=R(20,45);a=T*p/100;
+  Q.push(mk(`An agent handled ${T} calls and ${a} of them repeated within 7 days. What is the AICR?`,100-p,[p,100-p+5,100-p-5],pc,3,`(${T} − ${a}) ÷ ${T} × 100 = ${100-p}%.`));
+  T=R(200,900,100);p=P([24,27,29,31,33,37,39,41,43,46]);a=T*p/100;
+  Q.push(verdict(`Calls handled: ${T}. Repeated within 7 days: ${a}. What is the AICR against the 70% target?`,100-p,p,100-p>=70,pc,`(${T} − ${a}) ÷ ${T} × 100 = ${100-p}%, which is ${100-p>=70?"above":"below"} 70%.`));
+  T=R(200,1000,100);
+  Q.push(mk(`An agent handles ${T} calls. What is the highest number of repeated calls that still gives 70% AICR?`,T*.3,[T*.7,T*.1,T*.25],int,T*.05,`70% must not repeat, so up to 30% can: ${T} × 0.3 = ${int(T*.3)}.`));
+  a=100;b=300;c=R(10,20);d=R(110,140,2);
+  v=(400-c-d)/4;
+  Q.push(mk(`Agent A handled ${a} calls with ${c} repeats. Agent B handled ${b} calls with ${d} repeats. What is their combined AICR?`,v,[((100-c)+(300-d)/3)/2,100-v,100-d/3],pc,4,`Add the calls first: (400 − ${c+d}) ÷ 400 × 100 = ${pc(v)}. Do not average the two percentages.`));
+  // TR
+  T=R(200,900,100);p=P([5,6,7,8,9,12,13,15,17,19]);a=T*p/100;
+  Q.push(verdict(`Calls handled: ${T}. Calls transferred: ${a}. What is the Transfer Rate against the 10% target?`,p,100-p,p<=10,pc,`${a} ÷ ${T} × 100 = ${p}%. Lower is better, so the 10% target is ${p<=10?"met":"missed"}.`));
+  T=R(150,950,50);if(T%100)T+=50;
+  Q.push(mk(`An agent handled ${T} calls. How many can be transferred at most to stay within the 10% TR target?`,T*.1,[T*.3,T*.12,T*.08],int,T*.03,`${T} × 0.1 = ${int(T*.1)}.`));
+  // Trans/Cons/Conf
+  T=R(200,800,100);a=R(8,14)*T/100;b=R(3,6)*T/100;c=R(1,2)*T/100;v=(a+b+c)/T*100;
+  Q.push(mk(`Out of ${T} calls, ${a} were transferred, ${b} consulted and ${c} conferenced. What is the Trans/Cons/Conf rate?`,v,[a/T*100,(a+b)/T*100,(a+c)/T*100],pc,2,`(${a} + ${b} + ${c}) ÷ ${T} × 100 = ${pc(v)}. TR alone would be ${pc(a/T*100)}.`));
+  // AHT
+  T=R(20,60,5);a=R(350,480,10);b=R(30,90,10);c=R(30,90,20)+5;v=a+b+c;
+  Q.push(mk(`Talk time ${int(a*T)} sec, hold time ${int(b*T)} sec, after call work ${int(c*T)} sec, ${T} calls handled. What is the AHT?`,v,[a+b,a+c,a],sec,60,`(${int(a*T)} + ${int(b*T)} + ${int(c*T)}) ÷ ${T} = ${sec(v)}. Against 630 sec the target is ${v<=630?"met":"missed"}.`));
+  a=R(380,470,10);b=R(40,80,10);v=630-a-b;
+  Q.push(mk(`An agent averages ${sec(a)} of talk and ${sec(b)} of hold per call. What is the most after call work per call that keeps AHT at 630 sec?`,v,[630-a,v+b/2,v-20],sec,30,`630 − ${int(a)} − ${int(b)} = ${sec(v)}.`));
+  T=R(10,50,5);
+  Q.push(mk(`An agent handled ${T} calls exactly at the AHT target. What is the total handling time?`,T*630,[T*530,T*930,T*730],sec,T*50,`${T} × 630 = ${sec(T*630)}.`));
+  // tNPS
+  T=P([40,80,120,200]);a=T*P([50,55,60,65])/100;b=T*P([10,15,20,25])/100;c=T-a-b;v=(a-b)/T*100;
+  Q.push(mk(`${T} surveys: ${a} promoters, ${c} passives, ${b} detractors. What is the tNPS?`,v,[a/T*100,(a-b)/(a+b)*100,(a+c-b)/T*100],n1,6,`(${a} − ${b}) ÷ ${T} × 100 = ${n1(v)}. Passives stay in the total. Against 40 the target is ${v>=40?"met":"missed"}.`));
+  T=P([40,80,120,160]);b=T*P([10,15,20])/100;v=T*.4+b;
+  Q.push(mk(`You have ${T} surveys and ${b} are detractors. How many promoters do you need to reach a tNPS of 40?`,v,[T*.4,T*.4-b,v+b],int,3,`Promoters − ${b} must equal ${T} × 0.4 = ${T*.4}, so you need ${v} promoters.`));
+  // CPC
+  T=R(120,400,20);p=P([50,60,65,70,75,90,95,110,120]);v=p/100;
+  Q.push(mk(`An agent added ${usd(T*v)} in credits over ${T} handled calls. What is the CPC?`,v,[1/v,v+.1,v-.1],usd,.05,`${usd(T*v)} ÷ ${T} = ${usd(v)}. Against $0.80 the target is ${v<=.8?"met":"missed"}.`));
+  T=R(100,500,20);
+  Q.push(mk(`An agent handles ${T} calls. What is the most total credit they can add and stay at the $0.80 CPC target?`,T*.8,[T/.8,T*.9,T*.7],usd,T*.05,`${T} × $0.80 = ${usd(T*.8)}.`));
+  // LAT
+  T=R(100,300,100);a=R(74,84)*T/100;b=R(4,12)*T/100;c=T-a-b;v=(a+b)/T*100;
+  Q.push(mk(`Intervals: ${a} Met, ${b} Over, ${c} Under. What is the LAT?`,v,[a/T*100,(a+c)/T*100,(a-b)/T*100],pc,4,`(${a} + ${b}) ÷ ${T} × 100 = ${pc(v)}. Against 90% the target is ${v>=90?"met":"missed"}.`));
+  T=R(40,400,20);
+  Q.push(mk(`There are ${T} intervals. How many can be neither Met nor Over while LAT stays at 90%?`,T*.1,[T*.9,T*.3,T*.15],int,T*.05,`100% − 90% = 10%, and ${T} × 0.1 = ${int(T*.1)}.`));
+  // CPR
+  T=R(100,300,100);p=P([54,57,59,61,63,67,69,72,74]);a=T*p/100;
+  Q.push(verdict(`CPR responses: ${a} Yes and ${T-a} No. What is the CPR against the 70% target?`,p,100-p,p>=70,pc,`${a} ÷ (${a} + ${T-a}) × 100 = ${p}%, which is ${p>=70?"above":"below"} 70%.`));
+  T=R(40,200,20);p=P([45,50,55]);a=T*p/100;v=T*.7-a;
+  Q.push(mk(`Out of ${T} CPR responses, ${a} are Yes. How many of the No responses should have been Yes to reach 70%?`,v,[T*.7,T*.3,T-a],int,2,`You need ${T} × 0.7 = ${int(T*.7)} Yes. ${int(T*.7)} − ${a} = ${int(v)}.`));
+  // SR, SP
+  T=R(200,800,100);p=R(3,12);a=T*p/100;
+  Q.push(mk(`An agent handled ${T} calls, made ${a*3} offers and had ${a} activated sales. What is the SR?`,p,[p*3,100/3,p*2],pc,1,`${a} ÷ ${T} × 100 = ${p}%. Offers are not part of the equation.`));
+  T=P([20,25,40,50]);p=P([40,48,60,64,72,80]);a=Math.round(T*p/100);b=a+R(4,9);v=a/T*100;
+  Q.push(mk(`A team has ${T} active agents. ${a} of them made a total of ${b} activated sales. What is the SP?`,v,[b/T*100,a/b*100,100-v],pc,6,`SP counts agents, not sales: ${a} ÷ ${T} × 100 = ${pc(v)}.`));
+  // Scorecard
+  const K=[["AICR",pc(R(71,79)),pc(R(60,68))],["TR",pc(R(5,9)),pc(R(12,17))],["AHT",sec(R(540,620,10)),sec(R(650,760,10))],["tNPS",n1(R(42,55)),n1(R(25,38))],["CPC",usd(R(50,78)/100),usd(R(85,110)/100)],["LAT",pc(R(91,97)),pc(R(80,88))],["CPR",pc(R(71,80)),pc(R(58,68))]];
+  const card=miss=>K.map((k,i)=>`${k[0]} ${miss.includes(i)?k[2]:k[1]}`).join(", ");
+  const order=mix([0,1,2,3,4,5,6],r), m=order[0];
+  Q.push(["calc",`Agent scorecard: ${card([m])}. Which KPI is missing its target?`,K[m][0],order.slice(1,4).map(i=>K[i][0]),`${K[m][0]} is ${K[m][2]}; the target is ${FORMULAS[m][3]} ${FORMULAS[m][4]}. The rest are on target.`]);
+  const cnt=R(2,5), ms=mix([0,1,2,3,4,5,6],r).slice(0,cnt).sort();
+  Q.push(["calc",`Agent scorecard: ${card(ms)}. How many KPIs are missing their targets?`,String(cnt),[cnt-1,cnt+1,cnt+2].map(String),`Missed: ${ms.map(i=>K[i][0]).join(", ")}. For TR, AHT and CPC, lower is better.`]);
+  return Q;
+}
+function mix(a,r){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function seeded(s){return()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function buildBank(r){
+  return [...FIXED.filter(q=>q[0]=="kpi"),...calcQuestions(r),...FIXED.filter(q=>q[0]!="kpi")].map(([s,q,c,w,why])=>{
+    const o=/^\d$/.test(c)?[c,...w].sort():mix([c,...w],r);
+    return {s,q,o,a:o.indexOf(c),why};
+  });
+}
+/* ---------- UI ---------- */
+if(typeof document!="undefined"){
+const app=document.getElementById("app"), L="ABCD", $=s=>app.querySelector(s);
+const esc=t=>String(t).replace(/&/g,"&amp;").replace(/</g,"&lt;");
+const load=k=>{try{return JSON.parse(localStorage.getItem(k))}catch{return null}};
+const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
+let S=null;
+const persist=()=>save("preassess.run",S);
+const formulaTable=()=>`<div class="scroll"><table><tr><th>KPI</th><th>Meaning</th><th>Equation</th><th>Target</th></tr>${FORMULAS.map(f=>`<tr><td><b>${f[0]}</b></td><td>${f[1]}</td><td>${f[2]}</td><td>${f[3]} ${f[4]}</td></tr>`).join("")}</table></div>`;
+
+function home(){
+  const run=load("preassess.run"), hist=load("preassess.history")||[], bank=buildBank(Math.random);
+  const live=run&&!run.finished&&run.qs;
+  app.innerHTML=`<h1>Co-Leader Pre-Assessment</h1>
+  <p class="mute">${bank.length} multiple choice questions on KPIs, coaching, feedback and floor situations. The equations get new numbers every time. The targets are examples, so check your own team's targets.</p>
+  ${live?`<div class="q"><p><b>You have an unfinished attempt:</b> ${esc(run.name)}, ${run.ans.filter(x=>x!=null).length} of ${run.qs.length} answered.</p><button class="primary" id="resume">Continue it</button></div>`:""}
+  <label class="chk"><input type="checkbox" id="inst"> Show me the right answer after each question</label>
+  <div class="row"><button class="primary" id="full">Start full assessment (${bank.length})</button><button id="quick">Quick mock (30)</button><button id="study">Study the equations</button></div>
+  <h2>Practice one topic</h2><div class="list">${Object.entries(SECTIONS).map(([k,n])=>`<button data-s="${k}"><span>${n}</span><span class="mute">${bank.filter(q=>q.s==k).length} questions</span></button>`).join("")}</div>
+  ${hist.length?`<h2>Your past results</h2><div class="scroll"><table><tr><th>When</th><th>Attempt</th><th>Correct</th><th>Score</th></tr>${hist.slice(0,10).map(h=>`<tr><td>${esc(h.when)}</td><td>${esc(h.name)}</td><td class="num">${h.ok} / ${h.n}</td><td class="num"><b>${h.pct}%</b></td></tr>`).join("")}</table></div>`:""}`;
+  const go=(name,qs)=>start(name,qs,$("#inst").checked);
+  if(live)$("#resume").onclick=()=>{S=run;show()};
+  $("#full").onclick=()=>go("Full assessment",bank);
+  $("#quick").onclick=()=>{ // same topic balance as the full assessment
+    const n={kpi:6,calc:9,coach:5,build:3,tl:3,agent:2,lead:2};
+    go("Quick mock",Object.keys(n).flatMap(k=>mix(bank.filter(q=>q.s==k),Math.random).slice(0,n[k])));
+  };
+  $("#study").onclick=study;
+  app.querySelectorAll("[data-s]").forEach(b=>b.onclick=()=>go(SECTIONS[b.dataset.s],bank.filter(q=>q.s==b.dataset.s)));
+  scrollTo(0,0);
+}
+function study(){
+  S=null;
+  app.innerHTML=`<div class="row between"><h1>Equations and targets</h1><button id="back">Back</button></div><p class="mute">The targets here are examples. Lower is better for TR, AHT and CPC. Higher is better for the rest.</p>${formulaTable()}
+  <h2>Coaching</h2><p>Root cause with the 5 WHYs (2 behaviors at most) → roleplay by the agent → check and remove roadblocks → agent's commitment → 2 takeaways and start date → your follow-up with date and time.</p>
+  <h2>BUILD</h2><p><b>B</b>ehavior by observation, <b>U</b>nderstand their context, <b>I</b>mpact, <b>L</b>isten, <b>D</b>ifferently: "What might you do differently?"</p>
+  <h2>Key principles</h2><p>Influence, don't impose. Support, don't replace. Be approachable. Stay neutral. Maintain professional boundaries.</p>`;
+  $("#back").onclick=home;scrollTo(0,0);
+}
+function start(name,qs,inst){S={name,qs,inst,ans:qs.map(()=>null),i:0,t:Date.now()};persist();show()}
+function show(warn){
+  const {qs,ans,i,inst}=S,q=qs[i],done=ans.filter(x=>x!=null).length,lock=inst&&ans[i]!=null,last=i==qs.length-1;
+  app.innerHTML=`<div class="row between"><span><b>${esc(S.name)}</b></span><span class="mute num">${done} of ${qs.length} answered</span></div>
+  <div class="bar" style="margin-top:10px"><i style="width:${done/qs.length*100}%"></i></div>
+  <div class="q"><div class="mute">Question ${i+1} · ${SECTIONS[q.s]}</div><div class="stem">${esc(q.q)}</div>
+  ${q.o.map((o,k)=>`<button class="opt ${lock?(k==q.a?"right":k==ans[i]?"wrong":""):k==ans[i]?"sel":""}" data-k="${k}" ${lock?"disabled":""}><b>${L[k]}</b><span>${esc(o)}</span></button>`).join("")}
+  ${lock?`<div class="why" role="status"><b>${ans[i]==q.a?"Correct.":"Not correct. The answer is "+L[q.a]+"."}</b> ${esc(q.why)}</div>`:""}</div>
+  ${warn?`<div class="why" role="alert" style="margin-bottom:14px"><p>${warn} question${warn>1?"s are":" is"} not answered and will count as wrong.</p><button id="force">Finish anyway</button></div>`:""}
+  <div class="row between"><div class="row"><button id="prev" ${i?"":"disabled"}>Previous</button><button id="next" class="${last?"":"primary"}" ${last?"disabled":""}>Next</button></div><div class="row"><button id="quit">Save and exit</button><button id="fin" class="${last?"primary":""}">Finish and see score</button></div></div>
+  <div class="nav" aria-label="Go to question">${qs.map((_,k)=>`<button data-g="${k}" class="${ans[k]!=null?"done":""} ${k==i?"cur":""}">${k+1}</button>`).join("")}</div>`;
+  app.querySelectorAll("[data-k]").forEach(b=>b.onclick=()=>pick(+b.dataset.k));
+  app.querySelectorAll("[data-g]").forEach(b=>b.onclick=()=>move(+b.dataset.g));
+  $("#prev").onclick=()=>move(i-1);$("#next").onclick=()=>move(i+1);
+  $("#quit").onclick=()=>{S=null;home()};
+  $("#fin").onclick=()=>{const m=ans.filter(x=>x==null).length;m?show(m):finish()};
+  if(warn)$("#force").onclick=finish;
+}
+function pick(k){if(S.inst&&S.ans[S.i]!=null)return;S.ans[S.i]=k;persist();show()}
+function move(i){if(i<0||i>=S.qs.length)return;S.i=i;persist();show();scrollTo(0,0)}
+function finish(){
+  const {qs,ans,name}=S,ok=qs.filter((q,i)=>ans[i]===q.a).length,pct=+(ok/qs.length*100).toFixed(1),mins=Math.max(1,Math.round((Date.now()-S.t)/60000));
+  const hist=load("preassess.history")||[];
+  hist.unshift({when:new Date().toLocaleString(),name,ok,n:qs.length,pct});save("preassess.history",hist.slice(0,50));
+  save("preassess.run",{finished:true});
+  const secs=Object.keys(SECTIONS).map(k=>{const ix=qs.map((q,i)=>i).filter(i=>qs[i].s==k);return{k,n:ix.length,ok:ix.filter(i=>ans[i]===qs[i].a).length}}).filter(s=>s.n);
+  const bad=qs.map((q,i)=>i).filter(i=>ans[i]!==qs[i].a), weak=secs.slice().sort((a,b)=>a.ok/a.n-b.ok/b.n)[0];
+  S=null;
+  app.innerHTML=`<p class="mute">${esc(name)} · about ${mins} min</p><div class="pct">${pct}%</div>
+  <p style="margin-top:14px;font-size:20px"><b>${ok} correct out of ${qs.length}.</b> ${bad.length?(secs.length>1?`Study this first: ${SECTIONS[weak.k]}.`:"Review the ones below, then retry."):"Every answer is right."}</p>
+  <div class="row"><button class="primary" id="home">Back to start</button>${bad.length?`<button id="retry">Retry the ${bad.length} I missed</button>`:""}</div>
+  <h2>Score by topic</h2><div class="scroll"><table><tr><th>Topic</th><th>Correct</th><th>Score</th></tr>${secs.map(s=>`<tr><td>${SECTIONS[s.k]}</td><td class="num">${s.ok} / ${s.n}</td><td class="num"><b>${n1(s.ok/s.n*100)}%</b></td></tr>`).join("")}</table></div>
+  ${bad.length?`<h2>What you missed</h2>${bad.map(i=>`<div class="q"><div class="mute">Question ${i+1} · ${SECTIONS[qs[i].s]}</div><div class="stem">${esc(qs[i].q)}</div><p class="badtext">Your answer: ${ans[i]==null?"not answered":esc(qs[i].o[ans[i]])}</p><p class="oktext"><b>Right answer: ${esc(qs[i].o[qs[i].a])}</b></p><div class="why">${esc(qs[i].why)}</div></div>`).join("")}`:""}`;
+  $("#home").onclick=home;
+  if(bad.length)$("#retry").onclick=()=>start("Retry of missed questions",bad.map(i=>qs[i]),true);
+  scrollTo(0,0);
+}
+addEventListener("keydown",e=>{
+  if(!S||e.ctrlKey||e.altKey||e.metaKey)return;
+  const k="abcd".indexOf(e.key.toLowerCase()),n="1234".indexOf(e.key);
+  if(k>=0)pick(k);else if(n>=0)pick(n);
+  else if(e.key=="ArrowRight")move(S.i+1);else if(e.key=="ArrowLeft")move(S.i-1);
+});
+function paper(solved){
+  document.body.className="paper";
+  const qs=buildBank(seeded(2026));let n=0;
+  app.innerHTML=`<h1>Co-Leader Pre-Assessment</h1><p>${qs.length} multiple choice questions. ${solved?"The right answer is marked in green with a ✓ under each question.</p>":`Choose one answer for each. The answer key starts on a new page at the end.</p>
+  <p>Name: ______________________ &nbsp; Date: ______________ &nbsp; Correct: ______ ÷ ${qs.length} × 100 = ______ %</p>`}
+  <h2>Equations and targets</h2>${formulaTable()}<p style="margin-top:6pt">Lower is better for TR, AHT and CPC.${solved?"":" Cover this page when you test yourself."}</p>
+  ${Object.entries(SECTIONS).map(([k,t],i)=>`<h2 class="${i?"":"pb"}">${t}</h2>${qs.filter(q=>q.s==k).map(q=>`<div class="pq"><div class="s">${++n}. ${esc(q.q)}</div><ol>${q.o.map((o,j)=>solved&&j==q.a?`<li class="right">${esc(o)} ✓</li>`:`<li>${esc(o)}</li>`).join("")}</ol>${solved?`<div class="w">${esc(q.why)}</div>`:""}</div>`).join("")}`).join("")}
+  ${solved?"":`<h2 class="pb">Answer key</h2><table><thead><tr><th>#</th><th>Answer</th><th>Why</th></tr></thead>${qs.map((q,i)=>`<tr><td>${i+1}</td><td><b>${L[q.a]}.</b> ${esc(q.o[q.a])}</td><td>${esc(q.why)}</td></tr>`).join("")}</table>`}`;
+}
+location.hash=="#print"?paper():location.hash=="#answers"?paper(true):home();
+}
+</script>
+</body>
+</html>
