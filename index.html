@@ -44,6 +44,7 @@ th,td{border:1px solid var(--line);padding:9px 12px;text-align:left;vertical-ali
 th{background:var(--soft)}
 .scroll{overflow-x:auto}
 .num{font-variant-numeric:tabular-nums;white-space:nowrap}
+.clock{font-weight:700;font-size:20px;color:var(--ink)}.clock.low{color:var(--bad)}
 .oktext{color:var(--ok)}.badtext{color:var(--bad)}
 /* printed paper */
 .paper{background:#fff;font-size:10.5pt;line-height:1.4}
@@ -244,6 +245,16 @@ const esc=t=>String(t).replace(/&/g,"&amp;").replace(/</g,"&lt;");
 const load=k=>{try{return JSON.parse(localStorage.getItem(k))}catch{return null}};
 const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
 let S=null;
+/* Timer: S.left is the time remaining in ms (undefined = untimed). It only runs while the attempt is open. */
+const LIMIT=40*60000;let last=0;
+const clock=ms=>{const s=Math.max(0,Math.ceil(ms/1000));return Math.floor(s/60)+":"+String(s%60).padStart(2,"0")};
+setInterval(()=>{
+  if(!S||S.left==null)return;
+  const now=Date.now();S.left-=now-last;last=now;
+  if(S.left<=0)return finish(true);
+  persist();
+  const c=$("#clock");c.textContent=clock(S.left);c.classList.toggle("low",S.left<=300000);
+},1000);
 const persist=()=>save("preassess.run",S);
 const formulaTable=()=>`<div class="scroll"><table><tr><th>KPI</th><th>Meaning</th><th>Equation</th><th>Target</th></tr>${FORMULAS.map(f=>`<tr><td><b>${f[0]}</b></td><td>${f[1]}</td><td>${f[2]}</td><td>${f[3]} ${f[4]}</td></tr>`).join("")}</table></div>`;
 
@@ -251,15 +262,15 @@ function home(){
   const run=load("preassess.run"), hist=load("preassess.history")||[], bank=buildBank(Math.random);
   const live=run&&!run.finished&&run.qs;
   app.innerHTML=`<h1>Co-Leader Pre-Assessment</h1>
-  <p class="mute">${bank.length} multiple choice questions on KPIs, coaching, feedback and floor situations. The equations get new numbers every time. The targets are examples, so check your own team's targets.</p>
-  ${live?`<div class="q"><p><b>You have an unfinished attempt:</b> ${esc(run.name)}, ${run.ans.filter(x=>x!=null).length} of ${run.qs.length} answered.</p><button class="primary" id="resume">Continue it</button></div>`:""}
+  <p class="mute">${bank.length} multiple choice questions on KPIs, coaching, feedback and floor situations. The equations get new numbers every time. The targets are examples, so check your own team's targets. The full assessment has a 40 minute timer; the other modes are untimed.</p>
+  ${live?`<div class="q"><p><b>You have an unfinished attempt:</b> ${esc(run.name)}, ${run.ans.filter(x=>x!=null).length} of ${run.qs.length} answered${run.left!=null?`, ${clock(run.left)} left`:""}.</p><button class="primary" id="resume">Continue it</button></div>`:""}
   <label class="chk"><input type="checkbox" id="inst"> Show me the right answer after each question</label>
-  <div class="row"><button class="primary" id="full">Start full assessment (${bank.length})</button><button id="quick">Quick mock (30)</button><button id="study">Study the equations</button></div>
+  <div class="row"><button class="primary" id="full">Start full assessment (${bank.length} questions, 40 min)</button><button id="quick">Quick mock (30)</button><button id="study">Study the equations</button></div>
   <h2>Practice one topic</h2><div class="list">${Object.entries(SECTIONS).map(([k,n])=>`<button data-s="${k}"><span>${n}</span><span class="mute">${bank.filter(q=>q.s==k).length} questions</span></button>`).join("")}</div>
   ${hist.length?`<h2>Your past results</h2><div class="scroll"><table><tr><th>When</th><th>Attempt</th><th>Correct</th><th>Score</th></tr>${hist.slice(0,10).map(h=>`<tr><td>${esc(h.when)}</td><td>${esc(h.name)}</td><td class="num">${h.ok} / ${h.n}</td><td class="num"><b>${h.pct}%</b></td></tr>`).join("")}</table></div>`:""}`;
-  const go=(name,qs)=>start(name,qs,$("#inst").checked);
-  if(live)$("#resume").onclick=()=>{S=run;show()};
-  $("#full").onclick=()=>go("Full assessment",bank);
+  const go=(name,qs,left)=>start(name,qs,$("#inst").checked,left);
+  if(live)$("#resume").onclick=()=>{S=run;last=Date.now();show()};
+  $("#full").onclick=()=>go("Full assessment",bank,LIMIT);
   $("#quick").onclick=()=>{ // same topic balance as the full assessment
     const n={kpi:6,calc:9,coach:5,build:3,tl:3,agent:2,lead:2};
     go("Quick mock",Object.keys(n).flatMap(k=>mix(bank.filter(q=>q.s==k),Math.random).slice(0,n[k])));
@@ -276,10 +287,10 @@ function study(){
   <h2>Key principles</h2><p>Influence, don't impose. Support, don't replace. Be approachable. Stay neutral. Maintain professional boundaries.</p>`;
   $("#back").onclick=home;scrollTo(0,0);
 }
-function start(name,qs,inst){S={name,qs,inst,ans:qs.map(()=>null),i:0,t:Date.now()};persist();show()}
+function start(name,qs,inst,left){last=Date.now();S={name,qs,inst,left,ans:qs.map(()=>null),i:0,t:last};persist();show()}
 function show(warn){
   const {qs,ans,i,inst}=S,q=qs[i],done=ans.filter(x=>x!=null).length,lock=inst&&ans[i]!=null,last=i==qs.length-1;
-  app.innerHTML=`<div class="row between"><span><b>${esc(S.name)}</b></span><span class="mute num">${done} of ${qs.length} answered</span></div>
+  app.innerHTML=`<div class="row between"><span><b>${esc(S.name)}</b></span><span class="row"><span class="mute num">${done} of ${qs.length} answered</span>${S.left!=null?`<span id="clock" role="timer" aria-label="Time left" class="num clock ${S.left<=300000?"low":""}">${clock(S.left)}</span>`:""}</span></div>
   <div class="bar" style="margin-top:10px"><i style="width:${done/qs.length*100}%"></i></div>
   <div class="q"><div class="mute">Question ${i+1} · ${SECTIONS[q.s]}</div><div class="stem">${esc(q.q)}</div>
   ${q.o.map((o,k)=>`<button class="opt ${lock?(k==q.a?"right":k==ans[i]?"wrong":""):k==ans[i]?"sel":""}" data-k="${k}" ${lock?"disabled":""}><b>${L[k]}</b><span>${esc(o)}</span></button>`).join("")}
@@ -292,19 +303,19 @@ function show(warn){
   $("#prev").onclick=()=>move(i-1);$("#next").onclick=()=>move(i+1);
   $("#quit").onclick=()=>{S=null;home()};
   $("#fin").onclick=()=>{const m=ans.filter(x=>x==null).length;m?show(m):finish()};
-  if(warn)$("#force").onclick=finish;
+  if(warn)$("#force").onclick=()=>finish();
 }
 function pick(k){if(S.inst&&S.ans[S.i]!=null)return;S.ans[S.i]=k;persist();show()}
 function move(i){if(i<0||i>=S.qs.length)return;S.i=i;persist();show();scrollTo(0,0)}
-function finish(){
-  const {qs,ans,name}=S,ok=qs.filter((q,i)=>ans[i]===q.a).length,pct=+(ok/qs.length*100).toFixed(1),mins=Math.max(1,Math.round((Date.now()-S.t)/60000));
+function finish(timeUp){
+  const {qs,ans,name}=S,ok=qs.filter((q,i)=>ans[i]===q.a).length,pct=+(ok/qs.length*100).toFixed(1),mins=Math.max(1,Math.round((S.left!=null?LIMIT-Math.max(0,S.left):Date.now()-S.t)/60000));
   const hist=load("preassess.history")||[];
   hist.unshift({when:new Date().toLocaleString(),name,ok,n:qs.length,pct});save("preassess.history",hist.slice(0,50));
   save("preassess.run",{finished:true});
   const secs=Object.keys(SECTIONS).map(k=>{const ix=qs.map((q,i)=>i).filter(i=>qs[i].s==k);return{k,n:ix.length,ok:ix.filter(i=>ans[i]===qs[i].a).length}}).filter(s=>s.n);
   const bad=qs.map((q,i)=>i).filter(i=>ans[i]!==qs[i].a), weak=secs.slice().sort((a,b)=>a.ok/a.n-b.ok/b.n)[0];
   S=null;
-  app.innerHTML=`<p class="mute">${esc(name)} · about ${mins} min</p><div class="pct">${pct}%</div>
+  app.innerHTML=`${timeUp?`<div class="why" role="alert" style="margin:0 0 18px"><b>Time is up.</b> Your answers were submitted automatically. Unanswered questions count as wrong.</div>`:""}<p class="mute">${esc(name)} · about ${mins} min</p><div class="pct">${pct}%</div>
   <p style="margin-top:14px;font-size:20px"><b>${ok} correct out of ${qs.length}.</b> ${bad.length?(secs.length>1?`Study this first: ${SECTIONS[weak.k]}.`:"Review the ones below, then retry."):"Every answer is right."}</p>
   <div class="row"><button class="primary" id="home">Back to start</button>${bad.length?`<button id="retry">Retry the ${bad.length} I missed</button>`:""}</div>
   <h2>Score by topic</h2><div class="scroll"><table><tr><th>Topic</th><th>Correct</th><th>Score</th></tr>${secs.map(s=>`<tr><td>${SECTIONS[s.k]}</td><td class="num">${s.ok} / ${s.n}</td><td class="num"><b>${n1(s.ok/s.n*100)}%</b></td></tr>`).join("")}</table></div>
